@@ -122,7 +122,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 .hero .divider{width:220px;height:22px;margin:6px auto 0;display:block}
 .search{position:relative;margin:10px 14px 6px}
 .search input{width:100%;height:48px;border-radius:24px;border:2px solid #e9c46f;background:#fffaf0;color:var(--ink);
-  padding:0 16px 0 46px;font:inherit;font-size:17px;outline:none;box-shadow:0 4px 14px #0006}
+  padding:0 16px 0 46px;font-family:var(--mal),sans-serif;font-size:17px;outline:none;box-shadow:0 4px 14px #0006}
 .search input:focus{border-color:#fff;box-shadow:0 0 0 3px #f0c66b66,0 4px 14px #0006}
 .search svg{position:absolute;left:16px;top:14px;width:20px;height:20px;color:#a3121f}
 .sec{display:flex;align-items:center;gap:10px;margin:20px 16px 10px;color:var(--gold);font-family:var(--disp);font-weight:700;font-size:22px;letter-spacing:.04em}
@@ -259,7 +259,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
   </div>
   <div class="search">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-    <input id="q" type="search" placeholder="ഗാനം തിരയുക / Search" aria-label="Search songs" autocomplete="off">
+    <input id="q" type="search" placeholder="മലയാളം / Manglish / No." aria-label="Search songs" autocomplete="off">
   </div>
   <div id="list"></div>
   <div class="foot">
@@ -342,11 +342,16 @@ function route(v,i){
 function bauble(n,k){
   return '<span class="bauble"><svg viewBox="0 0 44 50" aria-hidden="true"><path d="M22 0v4" stroke="#b8862f" stroke-width="1.5"/><circle cx="22" cy="5" r="3" fill="none" stroke="#b8862f" stroke-width="1.5"/><rect x="16" y="7" width="12" height="6" rx="1.5" fill="url(#gMetal)"/><circle cx="22" cy="31" r="19" fill="url(#'+BAUBLES[k%4]+')"/><ellipse cx="15" cy="23" rx="5" ry="3" fill="#fff" opacity=".35" transform="rotate(-30 15 23)"/></svg><b>'+n+'</b></span>';
 }
+const searchAliases = {"കാത്തിരുന്ന കാലമായ്": "kaathirunna kathirunna kaalamay kalamay", "ദേവാലയങ്ങളെ ഉണരിൻ": "devaalayangale devalayangale unarin", "ധനുമാസ ചന്ദ്രികയിൽ": "dhanumaasa dhanumasa dhanumasha chandrikayil", "രാ... പാടിടാം": "raa ra paadidaam padidam", "പ്രഭ വിതറും": "prabha vitharum", "ഹാ മനോഹരം": "haa ha manoharam", "ഈ രാവിൽ പുൽക്കൂട്ടിൽ": "ee raavil ravil pulkoott il pulkoottil pulkkoottil", "സ്വയം ഭൂവാം": "swayam swayambhuvaam bhoovam", "മിന്നി വിളങ്ങി": "minni vilangi vilanghi", "ബെത്‌ലഹേം പുരിയിലായി": "bethlehem bethlahem bethlehem puriyilayi puriyilaayi", "ശാന്തരാത്രി ഇതു പുണ്യരാത്രി": "shaantharaathri shantharathri ithu punyarathri", "പുൽക്കുടിലിൽ കൽത്തൊട്ടിലിൽ": "pulkkudilil pulkudilil kalthottilil", "മംഗളങ്ങൾ ആടിപ്പാടി": "mangalangal aadippaadi adipadi", "കണ്ണും കണ്ണും": "kannum kannum", "സ്തുതി ഉന്നതി": "sthuthi stuthi unnathi", "ദൈവം പിറക്കുന്നു": "daivam daivam pirakkunnu", "വാ വാ ക്രിസ്തുമസ്": "vaa vaa va va christmas kristhumas", "ശാന്ത രാത്രി തിരു രാത്രി": "shaantha shantha santha rathri raathri thiru thirurathri silent night"};
+function searchNorm(v){return String(v||'').normalize('NFC').replace(/\u0d23\u0d4d[\u200d]/g,'ൺ').replace(/\u0d28\u0d4d[\u200d]/g,'ൻ').replace(/\u0d30\u0d4d[\u200d]/g,'ർ').replace(/\u0d32\u0d4d[\u200d]/g,'ൽ').replace(/\u0d33\u0d4d[\u200d]/g,'ൾ').replace(/[\u200c\u200d]/g,'').toLowerCase().trim();}
+function latinNorm(v){return searchNorm(v).replace(/aa/g,'a').replace(/ee/g,'i').replace(/oo/g,'u').replace(/th/g,'t').replace(/([a-z])\1+/g,'$1');}
 function renderList(){
-  const q=$('q').value.trim().toLowerCase();
+  const q=searchNorm($('q').value);
   const items=[];
   SONGS.forEach((s,i)=>{
-    if(q && !(s.m+' '+(i+1)).toLowerCase().includes(q)) return;
+    const content=searchNorm(s.m+' '+s.ml+' '+(i+1));
+    const aliases=latinNorm((searchAliases[s.m]||'')+' '+(s.t||'')+' '+(s.search||''));
+    if(q && !q.split(/\s+/).every(w=>content.includes(w)||aliases.includes(latinNorm(w)))) return;
     items.push('<button class="item" data-i="'+i+'">'+bauble(i+1,i)+'<span class="names"><span class="t ml" lang="ml">'+esc(s.m)+'</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>');
   });
   $('list').innerHTML=items.length?'<div class="sec"><svg aria-hidden="true"><use href="#star"/></svg><span class="ml" lang="ml">ക്രിസ്മസ് കരോൾ ഗാനങ്ങൾ</span><svg aria-hidden="true"><use href="#star"/></svg></div><div class="list">'+items.join('')+'</div>':'<div class="empty">No song found ✦</div>';
@@ -367,7 +372,7 @@ $('next').onclick=()=>{if(cur<SONGS.length-1)go('song',cur+1)};
 $('start').onclick=()=>go('index');
 $('back').onclick=()=>go('index');
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>go('home'));
-$('q').addEventListener('input',renderList);
+['input','compositionend','change','search'].forEach(event=>$('q').addEventListener(event,renderList));
 $('total').textContent=SONGS.length+' songs';
 window.addEventListener('popstate',e=>{const s=e.state||{v:'home'};route(s.v,s.i)});
 
